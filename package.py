@@ -1,0 +1,70 @@
+"""Lay out the two Hugging Face datasets and the release zip (Ultimate OCR's train.jsonl / test.jsonl layout).
+
+python package.py --real data/real --synthetic data/pengpt --out dist
+"""
+import argparse
+import json
+from pathlib import Path
+import shutil
+import zipfile
+
+import pyarrow as pa
+import pyarrow.parquet as pq
+
+HERE = Path(__file__).parent
+
+
+def rows(folder, name):
+    return [json.loads(line) for line in (folder / f"{name}.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+def parquet(folder, records, path, shard=2000):
+    """Images inside Parquet, in the form Hugging Face's viewer and `datasets` read as images."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    parts = [records[i:i + shard] for i in range(0, len(records), shard)]
+    for k, part in enumerate(parts):
+        columns = {"image": [{"bytes": (folder / r["image"]).read_bytes(), "path": Path(r["image"]).name} for r in part]}
+        columns |= {key: [r[key] for r in part] for key in part[0] if key != "image"}
+        table = pa.table(columns)
+        features = {"image": {"_type": "Image"}}
+        kinds = {"bool": "bool", "int64": "int64", "string": "string"}
+        for f in table.schema:
+            if f.name != "image":
+                inner = {"dtype": kinds.get(str(f.type), "int64"), "_type": "Value"}
+                features[f.name] = {"feature": {"dtype": kinds.get(str(f.type.value_type)), "_type": "Value"}, "_type": "List"} if pa.types.is_list(f.type) else inner
+        table = table.replace_schema_metadata({"huggingface": json.dumps({"info": {"features": features}})})
+        pq.write_table(table, path.parent / f"{path.name}-{k:05}-of-{len(parts):05}.parquet", row_group_size=100, compression="none")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--real", type=Path, required=True)
+    p.add_argument("--synthetic", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True)
+    args = p.parse_args()
+    args.out.mkdir(parents=True, exist_ok=False)
+    real, made = args.out / "LvW-Handwriting-2026", args.out / "LvW-Handwriting-PenGPT"
+    for name in ("lines", "words"):
+        parquet(args.real, rows(args.real, name), real / name / "test")
+    shutil.copy(args.real / "page.png", real / "page.png")
+    for name in ("lines", "pages"):
+        parquet(args.synthetic, rows(args.synthetic, name), made / name / "train")
+    shutil.copy(args.real / "hand.json", made / "hand.json")
+    shutil.copy(HERE / "samples" / "written.png", made / "sheet.png")
+    for folder, card in ((real, "real.md"), (made, "pengpt.md")):
+        shutil.copy(HERE / "cards" / card, folder / "README.md")
+    test = [r for r in rows(args.real, "lines") if r["category"] == "line"]
+    with zipfile.ZipFile(args.out / "LvW-Handwriting-ocr6.zip", "w", zipfile.ZIP_STORED) as z:
+        for split, name, folder, records in (("train", "lines", args.synthetic, rows(args.synthetic, "lines")), ("pages", "pages", args.synthetic, rows(args.synthetic, "pages")),
+                                             ("test", "test", args.real, test)):
+            z.writestr(f"{split}.jsonl", "".join(json.dumps({**r, "image": f"{split}/{Path(r['image']).name}"}, ensure_ascii=False) + "\n" for r in records))
+            for r in records:
+                z.write(folder / r["image"], f"{split}/{Path(r['image']).name}")
+        z.write(HERE / "NOTICE", "NOTICE")
+    for f in sorted(args.out.rglob("*")):
+        if f.is_file():
+            print(f"{f.stat().st_size / 1e6:8.1f} MB  {f.relative_to(args.out)}")
+
+
+if __name__ == "__main__":
+    main()

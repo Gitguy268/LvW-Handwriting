@@ -1,0 +1,10 @@
+name: Wrong label or image
+description: The text does not match what the image shows, or an image is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: File name, label, and what the image says
+    validations:
+      required: true

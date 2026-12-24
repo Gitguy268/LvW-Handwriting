@@ -1,0 +1,15 @@
+LvW Handwriting
+Copyright 2026 Lucas Van De Weerd
+
+Code: Apache License 2.0 (LICENSE).
+Photo of the page and its crops (samples/real, LvW-Handwriting-2026): CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+  Attribution: Lucas Van De Weerd, https://github.com/Gitguy268/LvW-Handwriting
+Written images, their labels and hand.json (samples/pengpt, LvW-Handwriting-PenGPT): CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+
+Sentences: Common Voice sentence-collector.txt for nl and en, CC0 1.0, https://github.com/common-voice/common-voice at commit
+913cb7a6eedc177d07eeef9b3ea3191072d5baaf. The phrases with numbers were made for this dataset.
+
+The ink was written by a fine-tuned copy of PenGPT's handwriting model, hand.pt from the release models-2026-11-16 of greydanus/pengpt
+(Sam Greydanus, Apache License 2.0), through PenGPT-Local (https://github.com/Gitguy268/PenGPT-Local, Apache License 2.0).
+Not shipped here: InkSight-Small-p by Google Research (Apache License 2.0) traced the photo, and microsoft/trocr-small-handwritten
+checked that the words can be read.

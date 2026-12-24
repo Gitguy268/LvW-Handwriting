@@ -1,0 +1,8 @@
+__pycache__/
+.venv/
+data/
+dist/
+*.pt
+*.npz
+*.pdf
+.DS_Store
