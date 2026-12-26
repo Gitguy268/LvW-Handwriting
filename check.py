@@ -37,6 +37,13 @@ def check(folders):
                     assert np.median(edge) - np.percentile(a, 0.5) > 40, f"{name}: no ink"
                     assert (edge < np.median(edge) - 90).mean() < 0.002, f"{name}: ink at the edge"
                 count += 1
+        for path in sorted((folder / "pages").glob("writer-*.jpg")):  # the scanned sheets: the name is covered and nothing red is left
+            im = Image.open(path)
+            assert not im.getexif() and not {"exif", "comment", "icc_profile", "xmp"} & im.info.keys(), f"{path}: has metadata"
+            a = np.asarray(im.convert("RGB")).astype(int)
+            assert (a[2116:2262, 188:1380] < 20).all(), f"{path}: the box over the name is not solid"
+            assert not (a[..., 0] - a[..., 1:].max(-1) > 50).any(), f"{path}: red ink"
+            count += 1
     print(f"{count} images fine")
 
 
