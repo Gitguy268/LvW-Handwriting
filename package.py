@@ -1,6 +1,7 @@
 """Lay out the two Hugging Face datasets and the release zip (Ultimate OCR's train.jsonl / test.jsonl layout).
 
 python package.py --real data/real --synthetic data/pengpt --out dist
+python package.py --six data/six --out dist-six
 """
 import argparse
 import json
@@ -36,13 +37,34 @@ def parquet(folder, records, path, shard=2000):
         pq.write_table(table, path.parent / f"{path.name}-{k:05}-of-{len(parts):05}.parquet", row_group_size=100, compression="none")
 
 
+def ocr6(path, splits):
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as z:
+        for split, folder, records in splits:
+            z.writestr(f"{split}.jsonl", "".join(json.dumps({**r, "image": f"{split}/{Path(r['image']).name}"}, ensure_ascii=False) + "\n" for r in records))
+            for r in records:
+                z.write(folder / r["image"], f"{split}/{Path(r['image']).name}")
+        z.write(HERE / "NOTICE", "NOTICE")
+    for f in sorted(path.parent.rglob("*")):
+        if f.is_file():
+            print(f"{f.stat().st_size / 1e6:8.1f} MB  {f.relative_to(path.parent)}")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("--real", type=Path, required=True)
-    p.add_argument("--synthetic", type=Path, required=True)
+    p.add_argument("--real", type=Path)
+    p.add_argument("--synthetic", type=Path)
+    p.add_argument("--six", type=Path, help="only the images in the six hands")
     p.add_argument("--out", type=Path, required=True)
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=False)
+    if args.six:
+        made = args.out / "LvW-Handwriting-Six-Hands"
+        for name in ("lines", "pages"):
+            parquet(args.six, rows(args.six, name), made / name / "train")
+        shutil.copy(HERE / "samples" / "six.png", made / "sheet.png")
+        shutil.copy(HERE / "cards" / "six.md", made / "README.md")
+        ocr6(args.out / "LvW-Handwriting-Six-Hands-ocr6.zip", [("train", args.six, rows(args.six, "lines")), ("pages", args.six, rows(args.six, "pages"))])
+        return
     real, made = args.out / "LvW-Handwriting-2026", args.out / "LvW-Handwriting-PenGPT"
     for name in ("lines", "words"):
         parquet(args.real, rows(args.real, name), real / name / "test")
@@ -54,16 +76,7 @@ def main():
     for folder, card in ((real, "real.md"), (made, "pengpt.md")):
         shutil.copy(HERE / "cards" / card, folder / "README.md")
     test = [r for r in rows(args.real, "lines") if r["category"] == "line"]
-    with zipfile.ZipFile(args.out / "LvW-Handwriting-ocr6.zip", "w", zipfile.ZIP_STORED) as z:
-        for split, name, folder, records in (("train", "lines", args.synthetic, rows(args.synthetic, "lines")), ("pages", "pages", args.synthetic, rows(args.synthetic, "pages")),
-                                             ("test", "test", args.real, test)):
-            z.writestr(f"{split}.jsonl", "".join(json.dumps({**r, "image": f"{split}/{Path(r['image']).name}"}, ensure_ascii=False) + "\n" for r in records))
-            for r in records:
-                z.write(folder / r["image"], f"{split}/{Path(r['image']).name}")
-        z.write(HERE / "NOTICE", "NOTICE")
-    for f in sorted(args.out.rglob("*")):
-        if f.is_file():
-            print(f"{f.stat().st_size / 1e6:8.1f} MB  {f.relative_to(args.out)}")
+    ocr6(args.out / "LvW-Handwriting-ocr6.zip", [("train", args.synthetic, rows(args.synthetic, "lines")), ("pages", args.synthetic, rows(args.synthetic, "pages")), ("test", args.real, test)])
 
 
 if __name__ == "__main__":
