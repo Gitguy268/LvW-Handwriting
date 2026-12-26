@@ -4,13 +4,14 @@ Copyright 2026 Lucas Van De Weerd
 Code: Apache License 2.0 (LICENSE).
 Photo of the page, the six sheets and all their crops (samples/real, scans, LvW-Handwriting-2026): CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
   Attribution: Lucas Van De Weerd, https://github.com/Gitguy268/LvW-Handwriting
-  The six writers of the sheets agreed to this publication. Their names are left out on purpose.
-Written images, their labels and hand.json (samples/pengpt, LvW-Handwriting-PenGPT): CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+  The six writers of the sheets agreed to this publication, to the model of their hands and to the dataset it wrote. Their names are left out on purpose.
+Written images, their labels and hand.json (samples/pengpt, samples/six.png, LvW-Handwriting-PenGPT, LvW-Handwriting-Six-Hands): CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
 
 Sentences: Common Voice sentence-collector.txt for nl and en, CC0 1.0, https://github.com/common-voice/common-voice at commit
 913cb7a6eedc177d07eeef9b3ea3191072d5baaf. The phrases with numbers were made for this dataset.
 
 The ink was written by a fine-tuned copy of PenGPT's handwriting model, hand.pt from the release models-2026-11-16 of greydanus/pengpt
 (Sam Greydanus, Apache License 2.0), through PenGPT-Local (https://github.com/Gitguy268/PenGPT-Local, Apache License 2.0).
+The ink in the six hands was written by PenGPT-local-LvW-0.2 (Apache License 2.0), a fine-tuned copy of PenGPT-Local 2.1.
 Not shipped here: InkSight-Small-p by Google Research (Apache License 2.0) traced the photo, and microsoft/trocr-small-handwritten
 checked that the words can be read.

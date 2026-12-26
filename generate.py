@@ -1,6 +1,8 @@
 """Write the sentences in the copied hand, read every word back, render, and save the dataset. Chunks already on disk are skipped.
 
 PENGPT=~/PenGPT-local python generate.py --model lvw-1000.pt --text data/text --out data/pengpt --lines 8000 --pages 1000
+
+With more than one --hand every hand writes an equal share, a page is in one hand, and --accents adds sentences with accented letters.
 """
 import argparse
 import collections
@@ -12,7 +14,9 @@ import os
 from pathlib import Path
 import pickle
 import random
+import re
 import sys
+import unicodedata
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -22,7 +26,7 @@ sys.path[:0] = [str(Path(__file__).parent), str(PENGPT / "inference"), str(PENGP
 import pen as mini
 import texts
 
-HAND, ATTEMPTS, CHUNK = "lvw", 6, 500
+ATTEMPTS, CHUNK = 6, 500
 XHEIGHT = 0.123  # model units
 
 
@@ -34,9 +38,9 @@ class Writer:
         import pengpt
         self.torch, self.device = torch, pengpt.resolve_device("auto")
         self.model, self.data, self.cfg, ckpt = pengpt.load_for_sampling(checkpoint, self.device)
-        self.hand = list(ckpt["sources"]).index(HAND)
+        self.hands = list(ckpt["sources"])
 
-    def write(self, words, temperature, seed, batch=512):
+    def write(self, words, hand, temperature, seed, batch=512):
         """Pen points for each word, in order; empty where the pen did not finish."""
         torch, st, out = self.torch, self.data.stroke_tok, [None] * len(words)
         order = sorted(range(len(words)), key=lambda i: len(words[i]))  # words of one length finish together
@@ -45,8 +49,9 @@ class Writer:
             told = torch.from_numpy(np.stack([self.data.encode_text(words[i]) for i in rows])).to(self.device)
             begin = torch.full((len(rows), 1), st.BOS, device=self.device)
             with torch.no_grad():
-                new = self.model.generate(begin, told, self.cfg.max_seq_length - 1, temperature=temperature, top_k=5, end_token=st.END, pad_token=st.PAD,
-                                          source=torch.full((len(rows),), self.hand, device=self.device),
+                most = min(self.cfg.max_seq_length - 1, 20 + 24 * max(len(words[i]) for i in rows))  # real words take 10 tokens a letter, 18 at most
+                new = self.model.generate(begin, told, most, temperature=temperature, top_k=5, end_token=st.END, pad_token=st.PAD,
+                                          source=torch.full((len(rows),), self.hands.index(hand), device=self.device),
                                           generator=torch.Generator(self.device).manual_seed(seed + k))
             for i, tokens in zip(rows, new[:, 1:].cpu().numpy()):
                 end = np.flatnonzero(tokens == st.END)
@@ -64,6 +69,10 @@ def tidy(word, points):
         if np.ptp(last, axis=0).max() < 0.03 and last[:, 1].max() > -0.1 and last[:, 0].mean() > edge - 0.03:
             return points[:start]
     return points
+
+
+def plain(word):
+    return "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c)).translate({216: "O", 248: "o"})
 
 
 def seed_of(*key):
@@ -90,18 +99,26 @@ def complete(word, points):
     return len(digits) < 2 or np.ptp(points[:, 0]) / sum(0.4 if c == "1" else 1 for c in digits) > 0.08
 
 
-def ink(lines, first, writer, reader):
+def accented(word, points):
+    """TrOCR cannot see an accent that is missing."""
+    if word.isascii():
+        return True
+    from tools.accents import missing
+    return not missing(word, points)
+
+
+def ink(lines, first, writer, reader, hand):
     """Every line's words as pen points. A word that reads badly is written again, up to ATTEMPTS times; None marks a dropped line."""
     from tools.legible import picture
     todo = [(i, k) for i, (*_, text) in enumerate(lines) for k in range(len(text.split()))]
     done, tried = {}, collections.Counter()
     for attempt in range(ATTEMPTS):
         words = [lines[i][2].split()[k] for i, k in todo]
-        drawn = writer.write(words, (0.5, 0.4, 0.5, 0.3, 0.6, 0.4)[attempt], seed_of(first, attempt))
+        drawn = writer.write(words, hand, (0.5, 0.4, 0.5, 0.3, 0.6, 0.4)[attempt], seed_of(first, attempt))
         inked = [n for n, p in enumerate(drawn) if len(p)]
-        fine = dict(zip(inked, reader.readable([picture(drawn[n]) for n in inked], [words[n] for n in inked])))
+        fine = dict(zip(inked, reader.readable([picture(drawn[n]) for n in inked], [plain(words[n]) for n in inked])))
         tried[attempt] += len(todo)
-        done.update({todo[n]: drawn[n] for n in inked if fine[n] and marked(words[n], drawn[n]) and complete(words[n], drawn[n])})
+        done.update({todo[n]: drawn[n] for n in inked if fine[n] and marked(words[n], drawn[n]) and complete(words[n], drawn[n]) and accented(words[n], drawn[n])})
         todo = [key for key in todo if key not in done]
         if not todo:
             break
@@ -168,10 +185,10 @@ def render(words_by_line, seed):
     return buf.getvalue(), marks + [f"noise={noise:.1f}", f"jpeg={quality}"]
 
 
-def row(lines, name, seed, marks, raw, model):
+def row(lines, name, seed, marks, raw, model, writer):
     text, langs = "\n".join(t for *_, t in lines), {lang for lang, *_ in lines}
     return dict(image=name, text=text, corrected=text, language="nl+en" if len(langs) > 1 else langs.pop(), category=lines[0][1] if len(lines) == 1 else "page",
-                split="train", writer="lvw-pengpt", page=Path(name).stem, source="PenGPT", license="CC0-1.0", verified=True, training_rights_verified=True,
+                split="train", writer=writer, page=Path(name).stem, source="PenGPT", license="CC0-1.0", verified=True, training_rights_verified=True,
                 attribution="Lucas Van De Weerd", origin="https://github.com/Gitguy268/LvW-Handwriting", seed=seed, transforms=marks + [f"model={model}"],
                 sha256=hashlib.sha256(raw).hexdigest())
 
@@ -187,36 +204,46 @@ def main():
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--lines", type=int, default=8000)
     p.add_argument("--pages", type=int, default=1000)
+    p.add_argument("--hand", nargs="+", default=["lvw"])
+    p.add_argument("--accents", action="store_true")
     p.add_argument("--spare", type=float, default=1.6, help="line up this many times the lines needed, since some are dropped; writing stops at enough")
     args = p.parse_args()
     digest = hashlib.sha256(Path(args.model).read_bytes()).hexdigest()[:12]
     r = random.Random(7)
     sizes = [r.randint(3, 6) for _ in range(args.pages)]
-    lines = texts.choose(args.text, int((args.lines + sum(sizes)) * args.spare))
+    share = len(args.hand)
+    if args.lines % share or args.pages % share:
+        raise SystemExit("--lines and --pages must divide by the number of hands")
+    need = {h: args.lines // share + sum(sizes[i::share]) for i, h in enumerate(args.hand)}
+    lines = texts.choose(args.text, int(sum(need.values()) * args.spare), accents=args.accents)
     (args.out / "ink").mkdir(parents=True, exist_ok=True)
-    good, tried, total, need = [], collections.Counter(), collections.Counter(), args.lines + sum(sizes)
+    good, tried, total = {h: [] for h in args.hand}, collections.Counter(), collections.Counter()
     from reader import Reader
     writer = None
     for first in range(0, len(lines), CHUNK):
-        path = args.out / "ink" / f"{digest}-{first:05}.pkl"
+        hand = min(args.hand, key=lambda h: len(good[h]) - need[h])  # the hand that still needs the most
+        if len(good[hand]) >= need[hand]:
+            break
+        said = hashlib.sha256("\n".join(t for *_, t in lines[first:first + CHUNK]).encode()).hexdigest()[:8]  # another --lines or --spare picks other sentences
+        path = args.out / "ink" / f"{digest}-{first:05}-{hand}-{said}.pkl"
         if not path.exists():
             if writer is None:
-                writer, reader = Writer(args.model), Reader()
-            path.with_suffix(".tmp").write_bytes(pickle.dumps(ink(lines[first:first + CHUNK], first, writer, reader)))
+                said_often = collections.Counter(w for f in ("nl", "en") for w in re.findall(r"[^\W\d_]+", (args.text / f"{f}.txt").read_text(encoding="utf-8").lower()))
+                writer, reader = Writer(args.model), Reader({plain(w) for w, n in said_often.items() if n > 2})
+            path.with_suffix(".tmp").write_bytes(pickle.dumps(ink(lines[first:first + CHUNK], first, writer, reader, hand)))
             path.with_suffix(".tmp").replace(path)
         words, tries = pickle.loads(path.read_bytes())
         tried.update(tries)
         total.update(lang for lang, *_ in lines[first:first + CHUNK])
-        good += [(line, w) for line, w in zip(lines[first:first + CHUNK], words) if w and all(map(complete, line[2].split(), w))]
-        print(f"{first + len(words)}/{len(lines)} lines, kept {len(good)}, words tried {dict(tried)}", flush=True)
-        if len(good) >= need:
-            break
-    kept = collections.Counter(line[0] for line, _ in good)
+        good[hand] += [(line, w) for line, w in zip(lines[first:first + CHUNK], words) if w and all(map(complete, line[2].split(), w))]
+        print(f"{first + len(words)}/{len(lines)} lines, kept {({h: len(g) for h, g in good.items()})}, words tried {dict(tried)}", flush=True)
+    kept = collections.Counter(line[0] for g in good.values() for line, _ in g)
     print("kept by language", {k: f"{kept[k]}/{total[k]} = {kept[k] / total[k]:.0%}" for k in total})
-    if len(good) < need:
-        raise SystemExit(f"only {len(good)} lines kept, need {need}: raise --spare")
-    rest = iter(good)
-    jobs = [("lines", [next(rest)]) for _ in range(args.lines)] + [("pages", [next(rest) for _ in range(n)]) for n in sizes]
+    if any(len(good[h]) < need[h] for h in args.hand):
+        raise SystemExit(f"only {({h: len(g) for h, g in good.items()})} lines kept, need {need}: raise --spare")
+    rest = {h: iter(g) for h, g in good.items()}
+    turn = lambda i: args.hand[i % share]
+    jobs = [("lines", [next(rest[turn(i)])]) for i in range(args.lines)] + [("pages", [next(rest[turn(i)]) for _ in range(n)]) for i, n in enumerate(sizes)]
     with multiprocessing.get_context("spawn").Pool(6) as pool:
         for kind in ("lines", "pages"):
             (args.out / kind).mkdir(exist_ok=True)
@@ -227,7 +254,7 @@ def main():
                 for i, (group, seed, (raw, marks)) in enumerate(zip(groups, seeds, drawn)):
                     name = f"{kind}/{i:05}.jpg"
                     (args.out / name).write_bytes(raw)
-                    print(json.dumps(row([line for line, _ in group], name, seed, marks, raw, digest), ensure_ascii=False), file=f)
+                    print(json.dumps(row([line for line, _ in group], name, seed, marks, raw, digest, turn(i) + "-pengpt"), ensure_ascii=False), file=f)
             print(kind, len(groups), flush=True)
 
 
