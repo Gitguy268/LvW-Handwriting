@@ -53,6 +53,8 @@ def main():
         words = [(w["text"], to_points([np.asarray(s, float) for s in w["strokes"] if len(s)])) for w in (words[i] for i in rng.permutation(len(words)))]
         if args.hold:
             X, C, Y = (torch.stack(t).to(device) for t in list(zip(*[ds.make_item(ds.stroke_tok.encode_word(q), ds.encode_text(t)) for t, q in words[:args.hold]]))[:3])
+            n = int((X != ds.stroke_tok.PAD).sum(1).max())
+            X, Y = X[:, :n], Y[:, :n]
             held[name] = X, C, Y, torch.full((len(X),), k, device=device)
         texts += [t for t, _ in words[args.hold:]]
         points += [q for _, q in words[args.hold:]]
