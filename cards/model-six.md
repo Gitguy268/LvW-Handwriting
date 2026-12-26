@@ -61,7 +61,9 @@ All six people wrote the same words. So I kept ten words of each person out of t
 
 135 tries for each row, among four to six people, so guessing gives 17% to 25% and a few percent of difference is noise. I picked the row after seeing these numbers. The published model was then trained on all words, so it has no held-out score of its own.
 
-@@FORMATS@@
+Accents: 368 of 426 words (86%) have the right mark in the right place, checked by a script. The sheets have no accents, so these come from PenGPT-Local.
+
+Formats: safetensors, npz, GGUF, ONNX, OpenVINO and MLX make the same pen moves as PyTorch, 30 of 30 texts in the six hands. 8-bit copies wrote differently, so they are not here.
 
 Not tested: how well people can tell it from real writing, and whether it helps to train OCR.
 
@@ -73,7 +75,8 @@ Not tested: how well people can tell it from real writing, and whether it helps 
 
 - Each hand comes from one sheet. Letters, capitals and digits that are not on it are the model's guess.
 - It learned about 50 words for each hand, so some words come out misspelled or with a sloppy letter. Try another seed.
-- @@ACCENTS@@
+- About one accented word in seven has a mark that is missing or misplaced. The ring on å often looks like a tick.
+- It sometimes leaves out the last mark of a sentence, mostly an exclamation mark.
 - The 1,900 hands of PenGPT-Local are still in the file. I only checked these six.
 
 ## License
