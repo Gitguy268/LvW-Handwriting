@@ -43,7 +43,7 @@ lines[0]["image"]
 | `lines` | 12,000 | one sentence of 3 to 9 words |
 | `pages` | 1,200 | 3 to 6 lines by one writer, Dutch and English mixed; `text` has the line breaks |
 
-`writer` is `writer-1-pengpt` to `writer-6-pengpt`. The same numbers are used for the [real sheets](https://huggingface.co/datasets/Lucasgitguy-co/LvW-Handwriting-2026) the hands come from. @@COUNTS@@
+`writer` is `writer-1-pengpt` to `writer-6-pengpt`. The same numbers are used for the [real sheets](https://huggingface.co/datasets/Lucasgitguy-co/LvW-Handwriting-2026) the hands come from. Of the lines, 5,171 are Dutch and 6,829 English, 1,220 have numbers and 256 have a letter with an accent.
 
 There is only a train split. To test on a hand the training set does not have, leave one writer out.
 
@@ -53,14 +53,15 @@ There is only a train split. To test on a hand the training set does not have, l
 2. InkSight traced the words into pen strokes. 315 of 368 were good enough, 42 to 61 for each hand.
 3. [PenGPT-local-LvW-0.2](https://huggingface.co/Lucasgitguy-co/PenGPT-local-LvW-0.2) learned the six hands from those strokes and wrote new sentences with them.
 4. The sentences come from Common Voice's CC0 collections in Dutch and English. One line in ten has numbers, dates, times or prices. No sentence is in twice.
-5. TrOCR scored every word against its label, and rules checked the final punctuation mark@@ACCENTRULE@@. A bad word was written again, up to six times. If it still failed, the line was dropped: @@DROPPED@@.
+5. TrOCR scored every word against its label, and rules checked the final punctuation mark, accents and the width of numbers. A bad word was written again, up to six times. If it still failed, the line was dropped: of 32,500 lines written, 57% stayed, 49% of the Dutch ones and 64% of the English ones.
 6. The strokes were drawn on made-up paper, with ruled lines, grids, shadow, blur, noise and JPEG artefacts. No pixels come from the scans.
 
 ## Limits
 
 - Six hands from one sheet each. The model fills in letters, capitals and digits that a sheet does not show, so those are its guess.
-- @@CHARS@@
-- The labels are not perfect. @@EYE@@
+- It has letters, digits, `. , : ! ?` and Dutch and French accents such as é, ë and ï. There are no quotes, hyphens, apostrophes or € signs.
+- TrOCR reads English, so it dropped more Dutch lines. Words that are hard to read were dropped too, so these images are easier than real handwriting.
+- The labels are not perfect. In 240 random lines I looked at, 40 for each hand, about 31 (13%) had a wrong, malformed or missing character: 9 each for writer 1 and 2, 5 for writer 4, 4 for writer 3, 3 for writer 6 and 1 for writer 5.
 - No OCR model has been trained on it yet, so I can't say how much it helps.
 
 ## License

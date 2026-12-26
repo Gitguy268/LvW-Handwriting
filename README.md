@@ -58,7 +58,7 @@ Six people, me included, copied the same 65 words and 4 sentences onto a printed
 
 A 2M-parameter model learned the six hands from 315 traced words, 42 to 61 for each hand, and wrote new sentences. I tested it on ten words of each person that it had not seen. Its writing came closest to the right person's own writing of that word 64% of the time, against 17% to 25% for guessing. The [model card](https://huggingface.co/Lucasgitguy-co/PenGPT-local-LvW-0.2) has the whole test.
 
-@@SIXDATA@@
+Of 32,500 lines written, 57% passed the check below. The set has 2,000 lines and 200 pages for each hand; 5,171 lines are Dutch and 6,829 English, and 256 have an accent.
 
 ## How it was made
 
@@ -129,7 +129,7 @@ So it catches wrong and unreadable words, and misses about half of the one-lette
 - In the images in my hand alone, every digit but 4 and 0 is PenGPT's guess.
 - No quotes, hyphens, apostrophes or € signs in the written images. Accents are only in the six-hands set.
 - The real page is also the example the model learned from, so it is not an independent test for an OCR model trained on the written images.
-- The labels of the written images are not perfect. In 40 random lines in my hand, about 6 had a wrong, malformed or missing character. @@EYE@@
+- The labels of the written images are not perfect. In 40 random lines in my hand, about 6 had a wrong, malformed or missing character. For the six hands it was about 31 of 240, most of them in the hands of writer 1 and 2.
 - No OCR model has been trained on this yet.
 
 ## License
