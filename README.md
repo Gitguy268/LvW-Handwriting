@@ -2,7 +2,7 @@
 
 # LvW Handwriting
 
-One page of my handwriting, and 9,000 new images in the same hand, for training OCR.
+One page of my handwriting, six filled-in sheets by six writers, and 9,000 new images in my hand, for training OCR.
 
 [Written images (CC0)](https://huggingface.co/datasets/Lucasgitguy-co/LvW-Handwriting-PenGPT) · [Real page (CC BY 4.0)](https://huggingface.co/datasets/Lucasgitguy-co/LvW-Handwriting-2026) · [Use it](#use-it) · [How it was made](#how-it-was-made) · [Limits](#limits)
 
@@ -18,6 +18,7 @@ One page of my handwriting, and 9,000 new images in the same hand, for training 
 |---|---|---|
 | [LvW-Handwriting-PenGPT](https://huggingface.co/datasets/Lucasgitguy-co/LvW-Handwriting-PenGPT) | 8,000 lines and 1,000 pages, written by PenGPT in my hand | CC0 1.0 |
 | [LvW-Handwriting-2026](https://huggingface.co/datasets/Lucasgitguy-co/LvW-Handwriting-2026) | the photographed page, 14 lines, 84 words and letter pairs | CC BY 4.0 |
+| [scans/](scans), also in LvW-Handwriting-2026 | six sheets by six writers, 368 words and 17 sentences | CC BY 4.0 |
 
 The model that wrote them is [PenGPT-local-LvW-0.1](https://huggingface.co/Lucasgitguy-co/PenGPT-local-LvW-0.1) (Apache 2.0).
 
@@ -32,6 +33,22 @@ test = load_dataset("Lucasgitguy-co/LvW-Handwriting-2026", "lines", split="test"
 [LvW-Handwriting-ocr6.zip](https://github.com/Gitguy268/LvW-Handwriting/releases/latest) has the same images in the folder layout [Ultimate OCR 6](https://github.com/Gitguy268/Ultimate-OCR-6) trains on: `train.jsonl`, `pages.jsonl` and `test.jsonl`, each next to its images. It has no validation split; take that from another writer.
 
 A few images are in [samples/](samples).
+
+## The six sheets
+
+![Six filled-in sheets, each with a black box over the name](samples/scans.jpg)
+
+Six people, me included, copied the same 65 words and 4 sentences onto a printed sheet. All six agreed to publish it. They are called `writer-1` to `writer-6`, in random order, and a black box covers the name each of them wrote at the bottom.
+
+| In `scans/` | |
+|---|---|
+| `pages/` | the six sheets, straightened |
+| `words/`, `words.jsonl` | 368 words, each with the printed `prompt` and the `text` the pen wrote |
+| `sentences/`, `sentences.jsonl` | 17 sentences |
+
+`text` differs from `prompt` where someone left out a comma, wrote "LUKE" for "LUXE" or answered "OK" instead of copying the sentence. A shape that is a hand's own form of a letter counts as that letter, such as a small L for l. I left out 29 boxes: empty, crossed out, written over, hard to read, or with a printed letter touching the word. Two sentences where that happens are in, marked `touches_print`.
+
+[scans.py](scans.py) made the folder from the photos, and [sheet.py](sheet.py) finds the boxes. The photos are not published, because they show the names.
 
 ## How it was made
 
@@ -85,4 +102,4 @@ So it catches wrong and unreadable words, and misses about half of the one-lette
 
 ## License
 
-The written images, their labels and `hand.json` are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The photo and its crops are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credit Lucas Van De Weerd. The code is [Apache 2.0](LICENSE). [NOTICE](NOTICE) lists every source. Please don't use any of it to pass writing off as mine.
+The written images, their labels and `hand.json` are [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The photo, the six sheets and their crops are [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), credit Lucas Van De Weerd. The code is [Apache 2.0](LICENSE). [NOTICE](NOTICE) lists every source. Please don't use any of it to pass writing off as mine.

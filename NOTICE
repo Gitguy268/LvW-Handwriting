@@ -2,8 +2,9 @@ LvW Handwriting
 Copyright 2026 Lucas Van De Weerd
 
 Code: Apache License 2.0 (LICENSE).
-Photo of the page and its crops (samples/real, LvW-Handwriting-2026): CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
+Photo of the page, the six sheets and all their crops (samples/real, scans, LvW-Handwriting-2026): CC BY 4.0, https://creativecommons.org/licenses/by/4.0/
   Attribution: Lucas Van De Weerd, https://github.com/Gitguy268/LvW-Handwriting
+  The six writers of the sheets agreed to this publication. Their names are left out on purpose.
 Written images, their labels and hand.json (samples/pengpt, LvW-Handwriting-PenGPT): CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
 
 Sentences: Common Voice sentence-collector.txt for nl and en, CC0 1.0, https://github.com/common-voice/common-voice at commit
