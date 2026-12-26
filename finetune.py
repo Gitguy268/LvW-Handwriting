@@ -24,6 +24,12 @@ from strokes import read_strokes, to_points
 BANK_SCALE = 1.108  # distill.py enlarged the bank by this much over what the model itself writes
 
 
+def short(X, Y, pad):
+    """Cut the padding after the longest word, to a multiple of 32: few different shapes keep MPS from compiling each step anew."""
+    n = -(-int((X != pad).sum(1).max()) // 32) * 32
+    return X[:, :n], Y[:, :n]
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--hand", required=True, type=Path, nargs="+")
@@ -53,8 +59,7 @@ def main():
         words = [(w["text"], to_points([np.asarray(s, float) for s in w["strokes"] if len(s)])) for w in (words[i] for i in rng.permutation(len(words)))]
         if args.hold:
             X, C, Y = (torch.stack(t).to(device) for t in list(zip(*[ds.make_item(ds.stroke_tok.encode_word(q), ds.encode_text(t)) for t, q in words[:args.hold]]))[:3])
-            n = int((X != ds.stroke_tok.PAD).sum(1).max())
-            X, Y = X[:, :n], Y[:, :n]
+            X, Y = short(X, Y, ds.stroke_tok.PAD)
             held[name] = X, C, Y, torch.full((len(X),), k, device=device)
         texts += [t for t, _ in words[args.hold:]]
         points += [q for _, q in words[args.hold:]]
@@ -77,7 +82,8 @@ def main():
     for step in range(1, args.steps + 1):
         for g in opt.param_groups:
             g["lr"] = args.lr * min(1, step / 20) * (1 - 0.9 * step / args.steps)
-        x, c, y, w = (v.to(device) for v in next(batches))
+        x, c, y, w = next(batches)
+        x, y, c, w = (v.to(device) for v in (*short(x, y, ds.stroke_tok.PAD), c, w))
         loss = model(x, c, y, w)[1]
         opt.zero_grad()
         loss.backward()

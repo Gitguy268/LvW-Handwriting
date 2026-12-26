@@ -3,6 +3,8 @@
 TrOCR reads English, so "does it transcribe the word exactly" rejects two thirds of good Dutch words. Subtracting the empty-paper
 likelihood takes most of that preference out. A common word leaves little to gain, so reading it nearly outright counts too.
 Both limits are in nats a character.
+
+Those two let a third of the words with a doubled or dropped letter through. So the label must also be at least as likely as each of those slips.
 """
 from PIL import Image
 import torch
@@ -15,6 +17,12 @@ GAIN, OUTRIGHT = 2.4, -1.0
 def spellings(word):
     """Many of this hand's small letters look like capitals (l is a small L, f a small F), so case is not judged."""
     return list(dict.fromkeys([word, word.lower(), word.upper(), word[0].upper() + word[1:], word.replace("l", "L"), word.replace("f", "F")]))
+
+
+def slips(word):
+    """The word with one letter doubled or left out."""
+    out = {word[:i] + letter + word[i + 1:] for i, c in enumerate(word) for letter in (c + c, "")} - {word, ""}
+    return sorted(out | {s.lower() for s in out})
 
 
 class Reader:
@@ -53,5 +61,13 @@ class Reader:
             fine = [False] * len(chunk)
             for k, ok in zip(owner, ((gain >= GAIN) | (seen >= OUTRIGHT)).tolist()):
                 fine[k] |= ok
+            total, best = (seen * size).tolist(), {}
+            for k, v in zip(owner, total):
+                best[k] = max(v, best.get(k, v))
+            rival = [(k, s) for k, w in enumerate(chunk) if fine[k] and len(w) > 1 for s in slips(w)]
+            for j in range(0, len(rival), 512):
+                part = rival[j:j + 512]
+                for (k, _), v in zip(part, self.likelihood(hidden[[k for k, _ in part]], [s for _, s in part]).tolist()):
+                    fine[k] &= v <= best[k]
             out += fine
         return out

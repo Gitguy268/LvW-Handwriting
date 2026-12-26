@@ -48,7 +48,8 @@ class Writer:
             told = torch.from_numpy(np.stack([self.data.encode_text(words[i]) for i in rows])).to(self.device)
             begin = torch.full((len(rows), 1), st.BOS, device=self.device)
             with torch.no_grad():
-                new = self.model.generate(begin, told, self.cfg.max_seq_length - 1, temperature=temperature, top_k=5, end_token=st.END, pad_token=st.PAD,
+                most = min(self.cfg.max_seq_length - 1, 20 + 24 * max(len(words[i]) for i in rows))  # real words take 10 tokens a letter, 18 at most
+                new = self.model.generate(begin, told, most, temperature=temperature, top_k=5, end_token=st.END, pad_token=st.PAD,
                                           source=torch.full((len(rows),), self.hands.index(hand), device=self.device),
                                           generator=torch.Generator(self.device).manual_seed(seed + k))
             for i, tokens in zip(rows, new[:, 1:].cpu().numpy()):
@@ -222,7 +223,8 @@ def main():
         hand = min(args.hand, key=lambda h: len(good[h]) - need[h])  # the hand that still needs the most
         if len(good[hand]) >= need[hand]:
             break
-        path = args.out / "ink" / f"{digest}-{first:05}-{hand}.pkl"
+        said = hashlib.sha256("\n".join(t for *_, t in lines[first:first + CHUNK]).encode()).hexdigest()[:8]  # another --lines or --spare picks other sentences
+        path = args.out / "ink" / f"{digest}-{first:05}-{hand}-{said}.pkl"
         if not path.exists():
             if writer is None:
                 writer, reader = Writer(args.model), Reader()
