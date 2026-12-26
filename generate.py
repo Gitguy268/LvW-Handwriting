@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import pickle
 import random
+import re
 import sys
 import unicodedata
 
@@ -227,7 +228,8 @@ def main():
         path = args.out / "ink" / f"{digest}-{first:05}-{hand}-{said}.pkl"
         if not path.exists():
             if writer is None:
-                writer, reader = Writer(args.model), Reader()
+                said_often = collections.Counter(w for f in ("nl", "en") for w in re.findall(r"[^\W\d_]+", (args.text / f"{f}.txt").read_text(encoding="utf-8").lower()))
+                writer, reader = Writer(args.model), Reader({plain(w) for w, n in said_often.items() if n > 2})
             path.with_suffix(".tmp").write_bytes(pickle.dumps(ink(lines[first:first + CHUNK], first, writer, reader, hand)))
             path.with_suffix(".tmp").replace(path)
         words, tries = pickle.loads(path.read_bytes())

@@ -4,7 +4,8 @@ TrOCR reads English, so "does it transcribe the word exactly" rejects two thirds
 likelihood takes most of that preference out. A common word leaves little to gain, so reading it nearly outright counts too.
 Both limits are in nats a character.
 
-Those two let a third of the words with a doubled or dropped letter through. So the label must also be at least as likely as each of those slips.
+A label must also be at least as likely as itself with one letter doubled or left out, as long as that is not a word: TrOCR prefers "en" to
+"een", and counting those would take common words out of the dataset.
 """
 import numpy as np
 from PIL import Image
@@ -21,14 +22,16 @@ def spellings(word):
     return list(dict.fromkeys([word, word.lower(), word.upper(), word[0].upper() + word[1:], word.replace("l", "L"), word.replace("f", "F")]))
 
 
-def slips(word):
-    """The word with one letter doubled or left out."""
+def slips(word, known=()):
+    """The word with one letter doubled or left out, except where that is a known word."""
     out = {word[:i] + letter + word[i + 1:] for i, c in enumerate(word) for letter in (c + c, "")} - {word, ""}
+    out = {s for s in out if "".join(filter(str.isalpha, s)).lower() not in known}
     return sorted(out | {s.lower() for s in out})
 
 
 class Reader:
-    def __init__(self, device="mps" if torch.backends.mps.is_available() else "cpu"):
+    def __init__(self, known=(), device="mps" if torch.backends.mps.is_available() else "cpu"):
+        self.known = known
         self.device, self.processor = device, TrOCRProcessor.from_pretrained(NAME)
         self.model = VisionEncoderDecoderModel.from_pretrained(NAME).to(device).eval().half()
         self.blank, self.unseen = self.encode([Image.new("RGB", (384, 128), "white")]), {}
@@ -68,7 +71,7 @@ class Reader:
             total, best = (seen * size).tolist(), {}
             for k, v in zip(owner, total):
                 best[k] = max(v, best.get(k, v))
-            rival = [(k, s) for k, w in enumerate(chunk) if fine[k] and len(w) > 1 for s in slips(w)]
+            rival = [(k, s) for k, w in enumerate(chunk) if fine[k] and len(w) > 1 for s in slips(w, self.known)]
             rival.sort(key=lambda x: len(x[1]))  # one length at a time: less padding
             for j in range(0, len(rival), 96):  # each scores 64,000 tokens a step, so more at once fills 16 GB
                 part = rival[j:j + 96]

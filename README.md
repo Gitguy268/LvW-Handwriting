@@ -110,14 +110,14 @@ TrOCR-small reads English, so asking it to transcribe each word exactly rejected
 | the right one with one letter changed | 52% |
 | another word from the page | 6% |
 
-So it catches wrong and unreadable words, and misses about half of the one-letter slips. For the six hands I made it stricter: the label must also read at least as well as the same word with a letter doubled or left out, and TrOCR gets a smaller image, which is faster too. On 295 real words by the six writers:
+So it catches wrong and unreadable words, and misses about half of the one-letter slips. For the six hands I made it stricter: TrOCR gets a smaller image, and the label must also read at least as well as the same word with a letter doubled or left out. Slips that are words themselves don't count, because TrOCR prefers "en" to "een" and would have thrown out most sentences with "een". On 295 real words by the six writers:
 
 | Label given | Before | Now |
 |---|---|---|
-| the right one | 93% | 84% |
-| one letter changed | 42% | 14% |
-| one letter doubled | 34% | 1% |
-| one letter left out | 33% | 15% |
+| the right one | 93% | 85% |
+| one letter changed | 42% | 16% |
+| one letter doubled | 34% | 11% |
+| one letter left out | 33% | 16% |
 
  TrOCR also overlooks full stops, so generate.py checks the last mark of a word by its place and size. It also checks that a number is wide enough for its digits, because the model tends to write 22 as a single 2.
 
