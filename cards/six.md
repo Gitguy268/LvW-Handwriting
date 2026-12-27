@@ -19,6 +19,10 @@ configs:
   - split: train
     path: lines/train-*.parquet
   default: true
+- config_name: checked
+  data_files:
+  - split: train
+    path: checked/train-*.parquet
 - config_name: pages
   data_files:
   - split: train
@@ -41,9 +45,12 @@ lines[0]["image"]
 | Config | Images | What |
 |---|---|---|
 | `lines` | 12,000 | one sentence of 3 to 9 words |
+| `checked` | 3,661 | the lines whose label two more OCR models agree with; about half as many mistakes |
 | `pages` | 1,200 | 3 to 6 lines by one writer, Dutch and English mixed; `text` has the line breaks |
 
 `writer` is `writer-1-pengpt` to `writer-6-pengpt`. The same numbers are used for the [real sheets](https://huggingface.co/datasets/Lucasgitguy-co/LvW-Handwriting-2026) the hands come from. Of the lines, 5,171 are Dutch and 6,829 English, 1,220 have numbers and 256 have a letter with an accent.
+
+`checked` was added on 27 December 2026. It has fewer Dutch lines (1,004 of 3,661) and is uneven: 1,188 lines by writer 5, 676 by writer 1, 652 by writer 6, 546 by writer 4, 361 by writer 3 and 238 by writer 2.
 
 There is only a train split. To test on a hand the training set does not have, leave one writer out.
 
@@ -61,7 +68,8 @@ There is only a train split. To test on a hand the training set does not have, l
 - Six hands from one sheet each. The model fills in letters, capitals and digits that a sheet does not show, so those are its guess.
 - It has letters, digits, `. , : ! ?` and Dutch and French accents such as é, ë and ï. There are no quotes, hyphens, apostrophes or € signs.
 - TrOCR reads English, so it dropped more Dutch lines. Words that are hard to read were dropped too, so these images are easier than real handwriting.
-- The labels are not perfect. In 240 random lines I looked at, 40 for each hand, about 31 (13%) had a wrong, malformed or missing character: 9 each for writer 1 and 2, 5 for writer 4, 4 for writer 3, 3 for writer 6 and 1 for writer 5.
+- The labels are not perfect. Claude, an AI model, compared 100 random lines with their labels without knowing which ones were in `checked`, and counted every doubtful letter as a mistake. 8 of 50 lines from `checked` had one, and 20 of 50 other lines. That puts `lines` at about 33% and `checked` at about 16%, with a wide margin because the sample is small. An earlier and milder look at 240 random lines found 31 (13%).
+- `checked` needs two fine-tuned OCR models, one based on Xiaomi-OCR-0 and one on LightOnOCR-3-0.8B, to read the label exactly and to prefer it to spellings one letter off. It also drops many good lines, mostly the harder ones to read. Only the lines were checked this way; the pages have the old check.
 - No OCR model has been trained on it yet, so I can't say how much it helps.
 
 ## License
