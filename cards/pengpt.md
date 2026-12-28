@@ -60,7 +60,7 @@ There is only a train split: every image is the same hand, so a held-out part wo
 - One hand. It will not teach a model to read other people's handwriting by itself.
 - The page has no digits except 4 and 0, so the other digits are the model's guess at how I write them.
 - No accents, quotes, hyphens, apostrophes, colons or semicolons at the end of a word, or € signs. PenGPT was not trained to write them.
-- The labels are not perfect. In 40 random lines I looked at, about 6 had a wrong, malformed or missing character. The word check accepts 90% of my real words with the right label and 6% with another word's label. With one letter of the label changed it still accepts 52%, so it will miss small spelling slips.
+- The labels are not perfect. In 40 random lines I looked at, about 6 had a wrong, malformed or missing character. A stricter check by Claude, an AI model, on 27 December 2026 counted every doubtful letter and puts it at about 38%, from 100 lines. The word check accepts 90% of my real words with the right label and 6% with another word's label. With one letter of the label changed it still accepts 52%, so it will miss small spelling slips.
 - No OCR model has been trained on it yet, so I can't say how much it helps.
 
 ## License

@@ -1,7 +1,7 @@
 """Lay out the two Hugging Face datasets and the release zip (Ultimate OCR's train.jsonl / test.jsonl layout).
 
 python package.py --real data/real --synthetic data/pengpt --out dist
-python package.py --six data/six --out dist-six
+python package.py --six data/six --out dist-six        # also writes the lines of checked-six.txt as their own config
 """
 import argparse
 import json
@@ -61,6 +61,8 @@ def main():
         made = args.out / "LvW-Handwriting-Six-Hands"
         for name in ("lines", "pages"):
             parquet(args.six, rows(args.six, name), made / name / "train")
+        checked = set((HERE / "checked-six.txt").read_text().split())
+        parquet(args.six, [r for r in rows(args.six, "lines") if Path(r["image"]).stem in checked], made / "checked" / "train")
         shutil.copy(HERE / "samples" / "six.png", made / "sheet.png")
         shutil.copy(HERE / "cards" / "six.md", made / "README.md")
         ocr6(args.out / "LvW-Handwriting-Six-Hands-ocr6.zip", [("train", args.six, rows(args.six, "lines")), ("pages", args.six, rows(args.six, "pages"))])

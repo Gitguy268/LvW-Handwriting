@@ -16,7 +16,7 @@ Real handwriting by six writers, and 22,200 new images that models wrote in thei
 
 | Dataset | Images | License |
 |---|---|---|
-| [LvW-Handwriting-Six-Hands](https://huggingface.co/datasets/Lucasgitguy-co/LvW-Handwriting-Six-Hands) | 12,000 lines and 1,200 pages, written by PenGPT in six hands | CC0 1.0 |
+| [LvW-Handwriting-Six-Hands](https://huggingface.co/datasets/Lucasgitguy-co/LvW-Handwriting-Six-Hands) | 12,000 lines and 1,200 pages, written by PenGPT in six hands; 3,661 lines are also in a stricter `checked` part | CC0 1.0 |
 | [LvW-Handwriting-PenGPT](https://huggingface.co/datasets/Lucasgitguy-co/LvW-Handwriting-PenGPT) | 8,000 lines and 1,000 pages, written by PenGPT in my hand | CC0 1.0 |
 | [LvW-Handwriting-2026](https://huggingface.co/datasets/Lucasgitguy-co/LvW-Handwriting-2026) | the photographed page, 14 lines, 84 words and letter pairs | CC BY 4.0 |
 | [scans/](scans), also in LvW-Handwriting-2026 | six sheets by six writers, 368 words and 17 sentences | CC BY 4.0 |
@@ -129,7 +129,7 @@ So it catches wrong and unreadable words, and misses about half of the one-lette
 - In the images in my hand alone, every digit but 4 and 0 is PenGPT's guess.
 - No quotes, hyphens, apostrophes or € signs in the written images. Accents are only in the six-hands set.
 - The real page is also the example the model learned from, so it is not an independent test for an OCR model trained on the written images.
-- The labels of the written images are not perfect. In 40 random lines in my hand, about 6 had a wrong, malformed or missing character. For the six hands it was about 31 of 240, most of them in the hands of writer 1 and 2.
+- The labels of the written images are not perfect. In 40 random lines in my hand, about 6 had a wrong, malformed or missing character. For the six hands it was about 31 of 240, most of them in the hands of writer 1 and 2. On 27 December 2026 Claude, an AI model, judged 100 lines of each set more strictly, counting every doubtful letter: about 38% in my hand and 33% in the six hands, and 16% in `checked`. Those 3,661 lines are the ones two more OCR models agreed with ([checked-six.txt](checked-six.txt)). The same filter in my hand left 20%, too many to publish as a better set.
 - No OCR model has been trained on this yet.
 
 ## License
